@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel | Licores Cajicá</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css?v=20261224w">
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+  <form class="box" id="gateForm">
+    <img src="img/logo.png" alt="">
+    <h1 id="gateTitle">Panel de administración</h1>
+    <p id="gateMsg">Ingresa tu clave.</p>
+    <input type="password" id="gPass" placeholder="Clave" autocomplete="current-password" required>
+    <input type="password" id="gPass2" placeholder="Repite la clave" autocomplete="new-password" hidden>
+    <div class="err" id="gErr"></div>
+    <button class="btn pri" style="width:100%;justify-content:center" id="gBtn">Entrar</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <div class="brand"><img src="img/logo.png" alt=""><span>Panel</span></div>
+    <button class="tab" data-tab="productos">📦 Productos</button>
+    <button class="tab" data-tab="temporadas">🎄 Temporadas</button>
+    <button class="tab" data-tab="pedidos">🧾 Pedidos</button>
+    <button class="tab" data-tab="documentos">📄 Cotizaciones y recibos</button>
+    <button class="tab" data-tab="ajustes">⚙️ Ajustes</button>
+    <div class="sp"></div>
+    <a class="view" href="index.html" target="_blank">Ver la tienda ↗</a>
+    <button class="tab" id="logout">Salir</button>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<div id="modal" class="modal" hidden></div>
+<div id="docView" class="modal" hidden></div>
+
+<script src="js/data.js?v=20261224w"></script>
+<script src="js/core.js?v=20261224w"></script>
+<script src="js/admin.js?v=20261224w"></script>
+</body>
+</html>
