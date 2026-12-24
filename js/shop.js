@@ -34,6 +34,7 @@
   $('#fFb').href = B.facebook || '#'; $('#fFb').hidden = !B.facebook;
   $('#fIg').href = B.instagram || '#'; $('#fIg').hidden = !B.instagram;
   $('#fab').href = waLink('Hola, quiero hacer un pedido.');
+  $('#callBtn').href = 'tel:+57' + B.phone.replace(/\D/g, '');
   $('#heroWa').href = waLink('Hola, quiero hacer un pedido.');
   $('#heroTitle').innerHTML = esc(S.hero.title).replace(/(Cajicá)/, '<em>$1</em>');
   $('#heroSub').textContent = S.hero.subtitle;
@@ -96,7 +97,7 @@
     const q = qtys[p.id] || 1;
     const buy = o && o.price != null
       ? `<div class="qty"><button data-act="dec" data-id="${p.id}" aria-label="Menos">−</button><span>${q}</span><button data-act="inc" data-id="${p.id}" aria-label="Más">+</button></div><button class="add" data-act="add" data-id="${p.id}" aria-label="Agregar al pedido" title="Agregar al pedido">+</button>`
-      : `<a class="add call" href="tel:+57${B.phone.replace(/\D/g, '')}" aria-label="Llamar para consultar el precio"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>Llamar</a>`;
+      : '';
     return `<article class="card" id="card-${p.id}">
       <div class="ph">${promo ? '<span class="badge">PROMO</span>' : ''}<img loading="lazy" src="${esc(imgOf(p))}" alt="${esc(p.name)}"></div>
       <div class="body"><h3>${esc(p.name)}</h3>${opts}<div class="price">${priceHtml}</div><div class="buy">${buy}</div></div>
