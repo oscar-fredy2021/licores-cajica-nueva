@@ -523,7 +523,10 @@
       <label class="checks"><input type="checkbox" id="ageg" ${S.ageGate ? 'checked' : ''}> Pedir confirmación de mayoría de edad al entrar</label></div>
     <div class="panel"><h2>Categorías</h2><div id="catlist">${S.cats.map((c, i) => `<div class="optrow" style="grid-template-columns:1fr auto auto" data-i="${i}"><input data-c="name" value="${esc(c.name)}"><span class="small muted">${used(c.id)} prod.</span><button class="btn danger sm" data-delc="${i}" ${used(c.id) ? 'disabled style="opacity:.3" title="Tiene productos"' : ''}>✕</button></div>`).join('')}</div>
       <button class="btn out sm" data-addc>+ Nueva categoría</button></div>
-    <div class="panel"><h2>Clave del panel</h2><div class="row3"><div class="f"><label>Clave actual</label><input type="password" id="pw0"></div><div class="f"><label>Nueva clave</label><input type="password" id="pw1"></div><div class="f"><label>&nbsp;</label><button class="btn out" data-pw>Cambiar clave</button></div></div></div>
+    <div class="panel"><h2>Usuario y clave del panel</h2><p class="muted small" style="margin-bottom:10px">Usuario actual: <b>${esc(auth().user)}</b>. La clave está guardada, pero por seguridad no se muestra. Los cambios que hagas aquí quedan solo en este navegador.</p>
+      <div class="row2"><div class="f"><label>Usuario</label><input type="text" id="us1" value="${esc(auth().user)}" autocomplete="off" autocapitalize="none"></div><div class="f"><label>Clave actual</label><input type="password" id="pw0" autocomplete="current-password"></div></div>
+      <div class="row2"><div class="f"><label>Nueva clave (déjala vacía para no cambiarla)</label><input type="password" id="pw1" autocomplete="new-password"></div><div class="f"><label>Repetir nueva clave</label><input type="password" id="pw2" autocomplete="new-password"></div></div>
+      <button class="btn out" data-pw>Guardar usuario y clave</button></div>
     <div class="panel"><h2>Copia de seguridad</h2><p class="muted small" style="margin-bottom:10px">Los datos viven en este navegador. Descarga una copia con frecuencia, y úsala para llevar todo a otro equipo.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn out" data-exp>Descargar copia</button><label class="btn out" style="cursor:pointer">Restaurar copia<input type="file" id="imp" accept=".json" hidden></label><button class="btn danger" data-reset>Volver al catálogo original</button></div></div>`;
   }
@@ -540,10 +543,12 @@
       if (e.target.closest('[data-exp]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DB.export())], { type: 'application/json' })); a.download = 'licores-cajica-copia-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); URL.revokeObjectURL(a.href); }
       if (e.target.closest('[data-reset]') && confirm('Se borrarán tus cambios de productos, temporadas, pedidos y documentos, y se volverá al catálogo original. Tu clave se conserva.\n\n¿Continuar?')) { DB.reset(); location.reload(); }
       if (e.target.closest('[data-pw]')) {
-        const a = $('#pw0').value, b = $('#pw1').value;
+        const u = $('#us1').value.trim().toLowerCase(), a = $('#pw0').value, b = $('#pw1').value;
         if ((await sha256(a)) !== auth().hash) return alert('La clave actual no es correcta.');
-        if (b.length < 6) return alert('La nueva clave debe tener al menos 6 caracteres.');
-        DB.auth = { user: auth().user, hash: await sha256(b) }; $('#pw0').value = $('#pw1').value = ''; toast('Clave cambiada');
+        if (u.length < 3) return alert('El usuario debe tener al menos 3 caracteres.');
+        if (b && b.length < 6) return alert('La nueva clave debe tener al menos 6 caracteres.');
+        if (b !== $('#pw2').value) return alert('Las dos claves nuevas no coinciden.');
+        DB.auth = { user: u, hash: b ? await sha256(b) : auth().hash }; render(); toast('Usuario y clave guardados');
       }
     };
   }
