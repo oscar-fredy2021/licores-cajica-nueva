@@ -2,7 +2,7 @@
    Cada producto tiene "options": las presentaciones con su precio (texto libre, se editan desde el panel).
    price: null  => "Consultar precio". */
 (function () {
-  const I = (f) => 'img/products/' + f + '?v=2';
+  const I = (f) => 'img/products/' + f + '?v=3';
   const FEAT = ['aguila-light', 'club-dorada', 'club-roja', 'costena-bacana', 'poker-botella', 'chivas-12', 'jack-daniels', 'old-parr-18'];
   let n = 0;
   /* "Docena" a precio normal: valor de la unidad x 12, redondeado a los $100 más cercanos.
@@ -132,5 +132,5 @@
   ];
 
   /* version del catálogo inicial: súbala cuando cambie la lista de arriba para que los navegadores que ya visitaron el sitio la recarguen */
-  window.LC_DEFAULTS = { version: '2026-12-24j', products, settings, seasons };
+  window.LC_DEFAULTS = { version: '2026-12-27a', products, settings, seasons };
 })();

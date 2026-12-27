@@ -15,14 +15,6 @@ a{color:inherit;text-decoration:none}
 .wrap{width:min(1240px,100% - 32px);margin-inline:auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* cinta que se desplaza (debajo de la portada) */
-.bar{background:var(--season);color:#fff;overflow:hidden;white-space:nowrap;font-family:var(--display);font-size:clamp(.85rem,1.6vw,1.05rem);letter-spacing:.08em;text-transform:uppercase;padding:15px 0;border-radius:18px;margin-top:14px}
-.bar:empty{display:none}
-.bar .track{display:inline-flex;animation:mq 38s linear infinite}
-.bar span{padding:0 26px}
-.bar span::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-left:52px;vertical-align:middle}
-@keyframes mq{to{transform:translateX(-50%)}}
-.bar:hover .track{animation-play-state:paused}
 /* encabezado */
 header.top{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.9);backdrop-filter:blur(12px)}
 .top .wrap{display:flex;align-items:center;gap:16px;padding:12px 0}
@@ -42,7 +34,7 @@ nav.cats .wrap::-webkit-scrollbar{display:none}
 .chip.season{color:#fff;border-color:var(--season)}
 
 /* portada: titular enorme + botellas recortadas en abanico + tarjeta de vidrio */
-.hero{position:relative;overflow:hidden;border-radius:34px;margin-top:10px;isolation:isolate;text-align:center;padding:clamp(46px,6vw,70px) 20px 0;display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,#050001 0%,#3a050b 28%,#a30d1d 62%,#ff3d2f 100%)}
+.hero{position:relative;overflow:hidden;border-radius:34px;margin-top:10px;isolation:isolate;text-align:center;padding:clamp(46px,6vw,70px) 20px 34px;display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,#050001 0%,#3a050b 28%,#a30d1d 62%,#ff3d2f 100%)}
 .hero::after{content:"";position:absolute;left:50%;bottom:-26%;width:110%;aspect-ratio:1;translate:-50% 0;background:radial-gradient(closest-side,#ff6a5a66,transparent);z-index:-1;pointer-events:none}
 .hero .tag[hidden]{display:none}.hero .tag{display:inline-block;background:#fff;color:#000;font-weight:800;font-size:.78rem;border-radius:999px;padding:6px 14px;margin-bottom:18px;letter-spacing:.3px}
 .hero h1{position:relative;z-index:1;font-family:var(--display);font-weight:400;font-size:clamp(2.7rem,8.6vw,6.4rem);line-height:.92;letter-spacing:-.025em;max-width:1100px;text-wrap:balance;animation:up .9s cubic-bezier(.2,.8,.2,1) both}
@@ -164,7 +156,7 @@ footer a:hover{color:#fff}
 .lights{position:absolute;top:0;left:0;right:0;height:46px;z-index:1;pointer-events:none}
 .lights svg{width:100%;height:44px;display:block}
 .lights b{position:absolute;width:7px;height:7px;margin:-1px 0 0 -3px;border-radius:50%;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:tw 2.4s ease-in-out infinite alternate}
-@media (prefers-reduced-motion:reduce){#decor{display:none}.lights b{animation:none}.bar .track,.fan .b,.fan .b img,.hero h1,.glass{animation:none}.cat.rv{opacity:1;transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){#decor{display:none}.lights b{animation:none}.fan .b,.fan .b img,.hero h1{animation:none}.cat.rv{opacity:1;transform:none;transition:none}}
 
 /* botones con relieve */
 :root{--bev:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -2px 0 rgba(0,0,0,.28)}
@@ -195,10 +187,81 @@ footer a:hover{color:#fff}
 .add:active{box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 0 0 #000}
 
 @media (max-width:820px){
-  .hero{border-radius:24px}.glass{margin-top:-40px}
+  .hero{border-radius:24px}
   .logo span,.hide-s{display:none}
   .top .wrap{gap:8px}
   .grid{grid-template-columns:repeat(2,1fr);gap:22px 12px}
   .card h3{font-size:.92rem}
   .price b{font-size:1.08rem}
 }
+
+/* tarjetas: foto a ras, sin borde blanco, y panel del mismo tono para precio y botón */
+.card{gap:0;background:var(--tono,#e6e2db);color:#14202b;border-radius:var(--r);overflow:hidden;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-5px);box-shadow:0 16px 36px #e11d2e40}
+.card .ph{background:var(--tono,#e6e2db);border-radius:0}
+.card:hover .ph{transform:none;box-shadow:none}
+.card .ph img{padding:0}
+.card:hover .ph img{transform:scale(1.04)}
+.card .body{padding:10px 12px 14px}
+.card .opts .opt{background:#ffffff80;border:1px solid #14202b26;color:#3c4752;box-shadow:none;text-align:left}
+.card .opts .opt.on{background:#14202b;border-color:#14202b;color:#fff}
+.card .buy{flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.card .price{margin:0;flex-wrap:wrap}
+.card .price s{color:#6b6f76}
+.card .price .ask{color:#8a5f12;font-size:.82rem}
+.card .add{width:auto;height:auto;display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:8px 13px;border-radius:999px;border:0;font-size:.82rem;font-weight:700;line-height:1.2;background:#0f2a43;color:#fff;box-shadow:0 3px 0 #06121f}
+.card .add:hover{background:#e11d2e;box-shadow:0 3px 0 #6e0a14}
+.card .add.ok{background:#1f8a47}
+
+/* menú de secciones */
+[data-home][hidden]{display:none}
+.panelcats,.infobox{background:#f1ede6;color:#14202b;border-radius:28px;margin-top:18px}
+.panelcats{padding:24px 22px 16px}
+.panelcats small{display:block;color:#9a7420;font-weight:800;font-size:.75rem;letter-spacing:.8px;text-transform:uppercase}
+.panelcats h2{font-family:var(--display);font-weight:400;font-size:clamp(1.2rem,3vw,1.7rem)}
+.catrow{display:flex;gap:14px;overflow-x:auto;padding:16px 2px 10px;scrollbar-width:thin;justify-content:safe center}
+.catitem{flex:0 0 106px;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600;font-size:.9rem}
+.disc{position:relative;width:100px;height:128px;display:grid;place-items:center}
+.disc::before{content:"";position:absolute;width:82px;height:82px;left:4px;bottom:8px;border-radius:50%;background:var(--disc);opacity:.75}
+.disc img{position:relative;height:124px;width:auto;max-width:96px;object-fit:contain;rotate:-9deg;filter:drop-shadow(5px 9px 7px #0005);transition:rotate .25s,scale .25s}
+.disc em{position:relative;font-style:normal;font-size:3rem}
+.catitem:hover .disc img{rotate:0deg;scale:1.07}
+
+/* cuadro de pedidos con el carro de reparto */
+.infobox{max-width:520px;margin-inline:auto;padding:20px 24px 26px;text-align:center}
+.infohead{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.infohead .van{width:170px;height:auto}
+.infobox h2{font-family:var(--display);font-weight:400;font-size:1.5rem}
+.infobox p{margin:12px 0 20px;color:#3c4752}
+
+/* banner de promociones */
+.promos{display:grid;gap:14px;margin-top:18px}
+.promo{position:relative;display:flex;align-items:center;min-height:170px;border-radius:24px;overflow:hidden;padding:26px 28px;color:#fff;background:radial-gradient(circle at 85% 20%,#e0b04a66,transparent 45%),linear-gradient(120deg,#14060a,#4a0d14 60%,#14060a)}
+.promo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.promo.pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000c,#0003)}
+.promo div{position:relative;z-index:1;max-width:560px}
+.promo small{display:block;color:#f0c466;font-weight:800;letter-spacing:1px;text-transform:uppercase;font-size:.75rem}
+.promo h2{font-family:var(--display);font-weight:400;font-size:clamp(1.3rem,4vw,2.1rem);line-height:1.1;margin:4px 0 6px}
+.promo p{color:#f1e6e8}
+@media (max-width:820px){.card .add{width:100%;justify-content:center}}
+.card .ph img{-webkit-mask-image:linear-gradient(#000 80%,transparent 99%);mask-image:linear-gradient(#000 80%,transparent 99%)}
+
+.promo{justify-content:space-between;gap:16px}
+.burst{position:relative;z-index:1;flex:none;width:136px;height:136px;display:grid;place-items:center;text-align:center;filter:drop-shadow(0 8px 14px #0008);animation:latido 1.6s ease-in-out infinite alternate}
+.burst::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#ffe45c,#ffb800);clip-path:polygon(50% 0,59% 14%,75% 7%,77% 23%,93% 25%,86% 41%,100% 50%,86% 59%,93% 75%,77% 77%,75% 93%,59% 86%,50% 100%,41% 86%,25% 93%,23% 77%,7% 75%,14% 59%,0 50%,14% 41%,7% 25%,23% 23%,25% 7%,41% 14%)}
+.burst b{position:relative;font-family:var(--display);font-weight:400;color:#c1101f;font-size:.92rem;line-height:1.15;text-transform:uppercase;rotate:-8deg}
+@keyframes latido{to{scale:1.08}}
+@media (max-width:820px){.promo{padding:22px 18px}.burst{width:100px;height:100px}.burst b{font-size:.68rem}}
+@media (prefers-reduced-motion:reduce){.burst{animation:none}}
+
+/* carro de reparto en marcha */
+.van{overflow:visible;animation:paseo 4s ease-in-out infinite alternate}
+.van .cuerpo{animation:rebote .45s ease-in-out infinite alternate}
+.van .rueda{transform-box:fill-box;transform-origin:center;animation:girar .7s linear infinite}
+.van .viento path{animation:viento .7s linear infinite}
+.van .viento path:nth-child(2){animation-delay:-.25s}.van .viento path:nth-child(3){animation-delay:-.45s}
+@keyframes paseo{from{translate:-14px 0}to{translate:14px 0}}
+@keyframes rebote{to{translate:0 -2px}}
+@keyframes girar{to{rotate:360deg}}
+@keyframes viento{from{translate:8px 0;opacity:0}40%{opacity:1}to{translate:-12px 0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.van,.van *{animation:none!important}}

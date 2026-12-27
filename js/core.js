@@ -31,6 +31,8 @@
     set settings(v) { write('settings', v); },
     get seasons() { return read('seasons', null) || (write('seasons', clone(LC_DEFAULTS.seasons)), clone(LC_DEFAULTS.seasons)); },
     set seasons(v) { write('seasons', v); markEdited(); },
+    get promos() { return read('promos', []); },
+    set promos(v) { write('promos', v); },
     get orders() { return read('orders', []); },
     set orders(v) { write('orders', v); },
     get docs() { return read('docs', []); },
@@ -46,11 +48,11 @@
     },
     export() {
       const o = {};
-      ['products', 'settings', 'seasons', 'orders', 'docs', 'counters', 'auth'].forEach(k => o[k] = read(k, null));
+      ['products', 'settings', 'seasons', 'orders', 'docs', 'counters', 'auth', 'promos'].forEach(k => o[k] = read(k, null));
       return o;
     },
     import(o) {
-      ['products', 'settings', 'seasons', 'orders', 'docs', 'counters', 'auth'].forEach(k => { if (o[k] != null) write(k, o[k]); });
+      ['products', 'settings', 'seasons', 'orders', 'docs', 'counters', 'auth', 'promos'].forEach(k => { if (o[k] != null) write(k, o[k]); });
       markEdited();
     },
     reset() { Object.keys(localStorage).filter(k => k.startsWith(PFX) && k !== PFX + 'auth' && k !== PFX + 'age').forEach(k => localStorage.removeItem(k)); }

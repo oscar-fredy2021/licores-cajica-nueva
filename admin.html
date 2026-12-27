@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261224y">
+<link rel="stylesheet" href="css/admin.css?v=20261227d">
 </head>
 <body>
 
@@ -17,9 +17,9 @@
   <form class="box" id="gateForm">
     <img src="img/logo.png" alt="">
     <h1 id="gateTitle">Panel de administración</h1>
-    <p id="gateMsg">Ingresa tu clave.</p>
+    <p id="gateMsg">Ingresa tu usuario y clave.</p>
+    <input type="text" id="gUser" placeholder="Usuario" autocomplete="username" autocapitalize="none" required style="margin-bottom:10px;width:100%">
     <input type="password" id="gPass" placeholder="Clave" autocomplete="current-password" required>
-    <input type="password" id="gPass2" placeholder="Repite la clave" autocomplete="new-password" hidden>
     <div class="err" id="gErr"></div>
     <button class="btn pri" style="width:100%;justify-content:center" id="gBtn">Entrar</button>
   </form>
@@ -29,8 +29,10 @@
   <aside class="side">
     <div class="brand"><img src="img/logo.png" alt=""><span>Panel</span></div>
     <button class="tab" data-tab="productos">📦 Productos</button>
+    <button class="tab" data-tab="promociones">📣 Promociones</button>
     <button class="tab" data-tab="temporadas">🎄 Temporadas</button>
     <button class="tab" data-tab="pedidos">🧾 Pedidos</button>
+    <button class="tab" data-tab="cuentas">📊 Cuentas y resúmenes</button>
     <button class="tab" data-tab="documentos">📄 Cotizaciones y recibos</button>
     <button class="tab" data-tab="ajustes">⚙️ Ajustes</button>
     <div class="sp"></div>
@@ -43,8 +45,8 @@
 <div id="modal" class="modal" hidden></div>
 <div id="docView" class="modal" hidden></div>
 
-<script src="js/data.js?v=20261224y"></script>
-<script src="js/core.js?v=20261224y"></script>
-<script src="js/admin.js?v=20261224y"></script>
+<script src="js/data.js?v=20261227d"></script>
+<script src="js/core.js?v=20261227d"></script>
+<script src="js/admin.js?v=20261227d"></script>
 </body>
 </html>

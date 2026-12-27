@@ -1,7 +1,7 @@
 # Licores Cajicá — tienda y panel (prototipo)
 
 - `index.html` — tienda pública
-- `admin.html` — panel de administración (la primera vez pide crear una clave)
+- `admin.html` — panel de administración (entra con el usuario y la clave que ya están creados)
 - `js/data.js` — catálogo inicial (sin precios por ahora; se cargan cuando llegue la lista actualizada)
 - `js/core.js` — acceso a datos. Es el único archivo que habla con el almacenamiento: para pasar a una base de datos en línea (Supabase o Firebase) se cambia solo `DB`.
 - `img/` — logo y fotos de productos

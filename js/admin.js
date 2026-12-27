@@ -5,9 +5,9 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const num = (v) => { const n = parseInt(String(v == null ? '' : v).replace(/[^\d]/g, ''), 10); return isNaN(n) ? null : n; };
   const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const STATUS = { nuevo: 'Nuevo', confirmado: 'Confirmado', camino: 'En camino', entregado: 'Entregado', cancelado: 'Cancelado' };
+  const STATUS = { nuevo: 'Nuevo', confirmado: 'Confirmado', camino: 'En camino', entregado: 'Entregado', cancelado: 'Anulado' };
   const PAYS = ['Efectivo', 'Transferencia', 'Nequi', 'Daviplata', 'Tarjeta', 'Otro'];
-  const state = { tab: 'productos', q: '', cat: '', st: '', ost: '', dtype: '' };
+  const state = { tab: 'productos', q: '', cat: '', st: '', ost: '', opay: '', dtype: '', view: 'resumen', per: 'dia' };
 
   function toast(msg) {
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
@@ -15,24 +15,16 @@
   }
 
   /* ================= acceso ================= */
+  /* Usuario de fábrica: no se pide crear clave en cada navegador. Si se cambia en Ajustes, el cambio queda solo en ese navegador. */
+  const DEF_AUTH = { user: 'luisfer', hash: '6bc2e508fb6c984b648760158e50d19313e438c89497ea789c28ff409cd5bdca' };
+  const auth = () => (DB.auth && DB.auth.user ? DB.auth : DEF_AUTH);
   async function boot() {
-    const a = DB.auth;
-    if (a && sessionStorage.getItem('lc_sess') === '1') return start();
+    if (sessionStorage.getItem('lc_sess') === '1') return start();
     $('#gate').hidden = false;
-    const setup = !a;
-    if (setup) {
-      $('#gateTitle').textContent = 'Crea tu clave de administrador';
-      $('#gateMsg').textContent = 'Esta clave protege el panel. Guárdala bien: mínimo 6 caracteres.';
-      $('#gPass2').hidden = false; $('#gPass2').required = true; $('#gBtn').textContent = 'Crear clave y entrar';
-    }
     $('#gateForm').onsubmit = async (e) => {
       e.preventDefault();
-      const p = $('#gPass').value;
-      if (setup) {
-        if (p.length < 6) return $('#gErr').textContent = 'La clave debe tener al menos 6 caracteres.';
-        if (p !== $('#gPass2').value) return $('#gErr').textContent = 'Las claves no coinciden.';
-        DB.auth = { hash: await sha256(p) };
-      } else if ((await sha256(p)) !== a.hash) return $('#gErr').textContent = 'Clave incorrecta.';
+      const a = auth();
+      if ($('#gUser').value.trim().toLowerCase() !== a.user || (await sha256($('#gPass').value)) !== a.hash) return $('#gErr').textContent = 'Usuario o clave incorrectos.';
       sessionStorage.setItem('lc_sess', '1'); $('#gate').hidden = true; start();
     };
   }
@@ -54,8 +46,8 @@
   function render() {
     $$('.side [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
     const main = $('#main'); main.onclick = main.onchange = null;
-    main.innerHTML = { productos: viewProducts, temporadas: viewSeasons, pedidos: viewOrders, documentos: viewDocs, ajustes: viewSettings }[state.tab]();
-    ({ productos: bindProducts, temporadas: bindSeasons, pedidos: bindOrders, documentos: bindDocs, ajustes: bindSettings }[state.tab])(main);
+    main.innerHTML = { productos: viewProducts, promociones: viewPromos, temporadas: viewSeasons, pedidos: viewOrders, cuentas: viewAccounts, documentos: viewDocs, ajustes: viewSettings }[state.tab]();
+    ({ productos: bindProducts, promociones: bindPromos, temporadas: bindSeasons, pedidos: bindOrders, cuentas: bindAccounts, documentos: bindDocs, ajustes: bindSettings }[state.tab])(main);
   }
 
   /* ================= PRODUCTOS ================= */
@@ -157,6 +149,40 @@
     $('#pe-studio', m).onchange = refit;   // si el resultado no gusta, se desmarca y la foto queda con su fondo original
   }
 
+  /* ================= PROMOCIONES (banner de la tienda) ================= */
+  function viewPromos() {
+    const list = DB.promos;
+    return `<div class="head"><h1>Promociones</h1></div>
+    <p class="muted" style="margin-bottom:16px">Las promociones visibles reemplazan el banner "Muy pronto" de la tienda. Si no hay ninguna, vuelve a salir ese banner. Mientras no haya base de datos en internet, solo se ven en este navegador.</p>
+    <div class="panel"><h2>Nueva promoción</h2>
+      <div class="f"><label>Título</label><input id="pr-title" placeholder="Ej.: Canasta de Poker con descuento"></div>
+      <div class="f"><label>Texto (opcional)</label><input id="pr-text" placeholder="Ej.: Válido hasta el domingo"></div>
+      <div class="f"><label>Imagen (opcional)</label><input type="file" id="pr-file" accept="image/*"></div>
+      <button class="btn pri" data-addpromo>Poner promoción</button></div>
+    ${list.map(x => `<div class="panel" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      ${x.img ? `<img src="${esc(x.img)}" alt="" style="width:110px;height:70px;object-fit:cover;border-radius:10px">` : ''}
+      <div style="flex:1;min-width:180px"><b>${esc(x.title)}</b><div class="small muted">${esc(x.text || '')}</div></div>
+      <label class="checks"><input type="checkbox" data-pon="${x.id}" ${x.active !== false ? 'checked' : ''}> Visible</label>
+      <button class="btn danger sm" data-pdel="${x.id}">Quitar</button></div>`).join('') || '<p class="muted">No hay promociones: la tienda muestra el banner "Muy pronto".</p>'}`;
+  }
+  function bindPromos(main) {
+    main.onclick = async (e) => {
+      if (e.target.closest('[data-addpromo]')) {
+        const title = $('#pr-title').value.trim(), text = $('#pr-text').value.trim(), f = $('#pr-file').files[0];
+        if (!title) return alert('Escribe el título de la promoción.');
+        let img = '';
+        if (f) { try { img = await resizeImage(f, 1200); } catch (er) { return alert('No se pudo leer esa imagen.'); } }
+        DB.promos = [{ id: uid('pm'), title, text, img, active: true }, ...DB.promos]; render(); toast('Promoción puesta');
+      }
+      const d = e.target.closest('[data-pdel]');
+      if (d && confirm('¿Quitar esta promoción?')) { DB.promos = DB.promos.filter(x => x.id !== d.dataset.pdel); render(); }
+    };
+    main.onchange = (e) => {
+      const id = e.target.dataset.pon; if (!id) return;
+      const l = DB.promos; l.find(x => x.id === id).active = e.target.checked; DB.promos = l; toast('Guardado');
+    };
+  }
+
   /* ================= TEMPORADAS ================= */
   function mdSel(key, val) {
     const [mm, dd] = (val || '01-01').split('-').map(Number);
@@ -165,7 +191,7 @@
   function viewSeasons() {
     const ss = DB.seasons, ps = DB.products;
     return `<div class="head"><h1>Temporadas</h1><button class="btn pri" data-act="news">+ Nueva temporada</button></div>
-    <p class="muted" style="margin-bottom:16px">Cada temporada cambia la cinta de anuncios, los colores de las etiquetas y la decoración de la tienda (nieve, brillos, pétalos o brasas), y muestra sus productos en promoción. Enciéndela o apágala cuando quieras, o prográmala por fechas.</p>
+    <p class="muted" style="margin-bottom:16px">Cada temporada cambia los colores de las etiquetas y la decoración de la tienda (nieve, brillos, pétalos o brasas), y muestra sus productos en promoción. Enciéndela o apágala cuando quieras, o prográmala por fechas.</p>
     <div class="seasons">${ss.map(s => {
       const on = seasonActive(s), n = ps.filter(p => (p.seasons || []).includes(s.id)).length;
       return `<div class="season" data-id="${s.id}">
@@ -173,7 +199,6 @@
         <div class="bd">
           <div class="seg3"><button data-mode="off" class="${s.mode === 'off' ? 'on' : ''}">Apagada</button><button data-mode="on" class="${s.mode === 'on' ? 'on g' : ''}">Encendida</button><button data-mode="auto" class="${s.mode === 'auto' ? 'on g' : ''}">Programada</button></div>
           <div class="f" ${s.mode === 'auto' ? '' : 'hidden'}><label>Se activa solita desde / hasta</label><div class="row2"><div style="display:flex;gap:6px">${mdSel('from', s.from)}</div><div style="display:flex;gap:6px">${mdSel('to', s.to)}</div></div></div>
-          <div class="f"><label>Mensaje de la cinta superior</label><input data-f="banner" value="${esc(s.banner)}"></div>
           <div class="f"><label>Frase de la sección de promociones</label><input data-f="tagline" value="${esc(s.tagline)}"></div>
           <div class="f"><label>Decoración de la tienda</label><select data-f="decor">${[['nieve','Nieve suave y luces (Navidad)'],['brillos','Brillos dorados'],['petalos','Pétalos suaves'],['brasas','Brasas y chispas'],['ninguna','Sin decoración']].map(o => `<option value="${o[0]}" ${(s.decor || 'brillos') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
           <div class="row2"><div class="f"><label>Color 1</label><input type="color" data-f="color" value="${esc(s.color)}" style="height:40px;padding:3px"></div><div class="f"><label>Color 2</label><input type="color" data-f="color2" value="${esc(s.color2)}" style="height:40px;padding:3px"></div></div>
@@ -222,26 +247,29 @@
   /* ================= PEDIDOS ================= */
   const sumItems = (items) => items.reduce((a, i) => a + (i.price || 0) * i.qty, 0);
   function viewOrders() {
-    const all = DB.orders, list = all.filter(o => !state.ost || o.status === state.ost);
+    const all = DB.orders, list = all.filter(o => (!state.ost || o.status === state.ost) && (!state.opay || (o.status !== 'cancelado' && payState(o) === state.opay)));
     const ym = (d) => { const t = new Date(d); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }, month = ym(new Date());
     return `<div class="head"><h1>Pedidos</h1><button class="btn pri" data-act="newo">+ Pedido manual</button></div>
     <div class="stats"><div class="stat"><b>${all.filter(o => o.status === 'nuevo').length}</b><span>pedidos nuevos</span></div><div class="stat"><b>${all.filter(o => o.status === 'entregado' && ym(o.date) === month).length}</b><span>entregados este mes</span></div><div class="stat"><b>${money(all.filter(o => o.status === 'entregado' && ym(o.date) === month).reduce((a, o) => a + o.total, 0))}</b><span>vendido este mes</span></div></div>
     <div class="panel" style="margin-bottom:16px;border-color:#e0b04a55"><b>Nota del prototipo:</b> <span class="muted">los pedidos que hacen los clientes desde la tienda se guardan en este mismo navegador y además llegan por WhatsApp. Cuando se conecte la base de datos en línea, llegarán aquí desde cualquier celular o computador.</span></div>
-    <div class="toolbar"><select id="fost"><option value="">Todos los estados</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${state.ost === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-    <div class="tw"><table><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Entrega</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody>
+    <div class="toolbar"><select id="fost"><option value="">Todos los estados</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${state.ost === k ? 'selected' : ''}>${v}</option>`).join('')}</select><select id="fpay"><option value="">Todos los pagos</option>${['Por cobrar', 'Con abono', 'Pagado (cancelado)', 'Sin precios'].map(v => `<option ${state.opay === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="tw"><table><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Entrega</th><th>Total</th><th>Pago</th><th>Entrega / estado</th><th></th></tr></thead><tbody>
     ${list.map(o => `<tr><td><b>${esc(o.no)}</b><div class="small muted">${o.source === 'web' ? 'Tienda web' : 'Manual'}</div></td><td class="small">${fdatetime(o.date)}</td>
       <td>${esc(o.customer.name)}<div class="small muted">${esc(o.customer.phone || '')}</div></td><td class="small">${esc(o.customer.delivery || '')}${o.customer.address ? '<br>' + esc(o.customer.address) : ''}</td>
-      <td><b>${money(o.total)}</b></td>
+      <td><b>${money(o.total)}</b></td><td>${o.status === 'cancelado' ? '—' : payCell(o)}</td>
       <td><select data-st="${o.id}" style="background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:6px 10px">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
-      <td><div class="acts"><button class="btn out sm" data-vo="${o.id}">Ver</button><button class="btn out sm" data-mk="cotizacion" data-oid="${o.id}">Cotización</button><button class="btn out sm" data-mk="recibo" data-oid="${o.id}">Recibo</button><button class="btn danger sm" data-do="${o.id}">✕</button></div></td></tr>`).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">Aún no hay pedidos.</td></tr>'}
+      <td><div class="acts"><button class="btn out sm" data-vo="${o.id}">Ver</button><button class="btn out sm" data-eo="${o.id}">Editar</button><button class="btn out sm" data-po="${o.id}">Abono / pago</button><button class="btn out sm" data-mk="cotizacion" data-oid="${o.id}">Cotización</button><button class="btn out sm" data-mk="recibo" data-oid="${o.id}">Recibo</button><button class="btn danger sm" data-do="${o.id}">✕</button></div></td></tr>`).join('') || '<tr><td colspan="8" class="muted" style="text-align:center;padding:30px">No hay pedidos.</td></tr>'}
     </tbody></table></div>`;
   }
   function bindOrders(main) {
     $('#fost').onchange = (e) => { state.ost = e.target.value; render(); };
+    $('#fpay').onchange = (e) => { state.opay = e.target.value; render(); };
     main.onchange = (e) => { const id = e.target.dataset.st; if (!id) return; const os = DB.orders; os.find(o => o.id === id).status = e.target.value; DB.orders = os; toast('Estado actualizado'); render(); };
     main.onclick = (e) => {
       if (e.target.closest('[data-act=newo]')) return composer('pedido');
       const v = e.target.closest('[data-vo]'); if (v) return viewOrder(v.dataset.vo);
+      const eo = e.target.closest('[data-eo]'); if (eo) return composer('pedido', DB.orders.find(o => o.id === eo.dataset.eo), true);
+      const po = e.target.closest('[data-po]'); if (po) return payments(po.dataset.po);
       const mk = e.target.closest('[data-mk]'); if (mk) return composer(mk.dataset.mk, DB.orders.find(o => o.id === mk.dataset.oid));
       const d = e.target.closest('[data-do]'); if (d && confirm('¿Borrar este pedido?')) { DB.orders = DB.orders.filter(o => o.id !== d.dataset.do); render(); }
     };
@@ -251,25 +279,26 @@
     const m = openModal(`<h2>Pedido ${esc(o.no)}<button class="btn out sm" data-x>Cerrar</button></h2>
       <p><span class="pill ${o.status}">${STATUS[o.status]}</span> <span class="muted small">${fdatetime(o.date)}</span></p>
       <div class="panel" style="margin:12px 0"><b>${esc(o.customer.name)}</b> · ${esc(o.customer.phone || '')}<br><span class="muted">${esc(o.customer.delivery || '')}${o.customer.address ? ' — ' + esc(o.customer.address) : ''}</span>${o.notes ? '<br><i>Notas: ' + esc(o.notes) + '</i>' : ''}</div>
-      <div class="tw"><table style="min-width:0"><thead><tr><th>Producto</th><th>Cant.</th><th>Subtotal</th></tr></thead><tbody>${o.items.map(i => `<tr><td>${esc(i.name)}<div class="small muted">${esc(i.label)} · ${money(i.price)}</div></td><td>${i.qty}</td><td>${money(i.price * i.qty)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="tw"><table style="min-width:0"><thead><tr><th>Producto</th><th>Cant.</th><th>Subtotal</th></tr></thead><tbody>${o.items.map(i => `<tr><td>${esc(i.name)}<div class="small muted">${esc(i.label)} · ${i.price == null ? 'Por confirmar' : money(i.price)}</div></td><td>${i.qty}</td><td>${i.price == null ? '—' : money(i.price * i.qty)}</td></tr>`).join('')}</tbody></table></div>
       <p style="text-align:right;margin-top:10px;font-size:1.2rem">${o.discount ? `<span class="muted small">Descuento −${money(o.discount)} · </span>` : ''}<b>Total ${money(o.total)}</b></p>
       <div class="mfoot"><button class="btn out" data-mk="cotizacion">Crear cotización</button><button class="btn pri" data-mk="recibo">Crear recibo</button></div>`);
     m.onclick = (e) => { if (e.target.closest('[data-x]')) closeModal(); const mk = e.target.closest('[data-mk]'); if (mk) composer(mk.dataset.mk, o); };
   }
 
   /* ================= COMPOSITOR (pedido manual, cotización, recibo) ================= */
-  function composer(type, from) {
+  function composer(type, from, editing) {
     const B = DB.settings.business, products = DB.products;
     const d = { type, customer: Object.assign({ name: '', phone: '', address: '', doc: '', delivery: 'Domicilio' }, from ? from.customer : {}), items: from ? clone(from.items) : [{ pid: '', name: '', label: '', price: null, qty: 1 }], discount: from && from.discount ? from.discount : 0, notes: from && from.notes ? from.notes : '', payment: 'Efectivo', validity: 15, orderRef: from ? from.no : '' };
-    const title = { pedido: 'Nuevo pedido', cotizacion: 'Nueva cotización', recibo: 'Nuevo recibo' }[type];
+    if (editing) Object.assign(d, { payment: from.payment || d.payment, validity: from.validity || d.validity, orderRef: from.orderRef || '' });
+    const title = editing ? 'Editar ' + from.no : { pedido: 'Nuevo pedido', cotizacion: 'Nueva cotización', recibo: 'Nuevo recibo' }[type];
     const m = openModal(`<h2>${title}<button class="btn out sm" data-x>Cerrar</button></h2>
       <div class="row3"><div class="f"><label>Cliente</label><input id="c-name" value="${esc(d.customer.name)}"></div><div class="f"><label>Celular</label><input id="c-phone" value="${esc(d.customer.phone)}"></div><div class="f"><label>NIT / Cédula (opcional)</label><input id="c-doc" value="${esc(d.customer.doc || '')}"></div></div>
       <div class="row2"><div class="f"><label>Dirección</label><input id="c-addr" value="${esc(d.customer.address || '')}"></div>
-        ${type === 'pedido' ? `<div class="f"><label>Entrega</label><select id="c-del"><option ${d.customer.delivery === 'Domicilio' ? 'selected' : ''}>Domicilio</option><option ${d.customer.delivery === 'Recoger en tienda' ? 'selected' : ''}>Recoger en tienda</option></select></div>` : type === 'recibo' ? `<div class="f"><label>Forma de pago</label><select id="c-pay">${PAYS.map(p => `<option>${p}</option>`).join('')}</select></div>` : `<div class="f"><label>Validez de la cotización (días)</label><input id="c-val" type="number" min="1" value="15"></div>`}</div>
+        ${type === 'pedido' ? `<div class="f"><label>Entrega</label><select id="c-del"><option ${d.customer.delivery === 'Domicilio' ? 'selected' : ''}>Domicilio</option><option ${d.customer.delivery === 'Recoger en tienda' ? 'selected' : ''}>Recoger en tienda</option></select></div>` : type === 'recibo' ? `<div class="f"><label>Forma de pago</label><select id="c-pay">${PAYS.map(p => `<option ${d.payment === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div>` : `<div class="f"><label>Validez de la cotización (días)</label><input id="c-val" type="number" min="1" value="${d.validity}"></div>`}</div>
       <div class="f"><label>Productos</label><div id="c-items"></div><div style="display:flex;gap:8px"><button class="btn out sm" data-additem>+ Agregar producto</button></div></div>
       <div class="row2"><div class="f"><label>Descuento (COP)</label><input id="c-disc" inputmode="numeric" value="${d.discount || 0}"></div><div class="f"><label>Notas</label><input id="c-notes" value="${esc(d.notes)}"></div></div>
       <div style="text-align:right;font-size:1.25rem" id="c-total"></div>
-      <div class="mfoot"><button class="btn out" data-x>Cancelar</button><button class="btn pri" data-save>${type === 'pedido' ? 'Guardar pedido' : 'Crear ' + (type === 'cotizacion' ? 'cotización' : 'recibo')}</button></div>`, true);
+      <div class="mfoot"><button class="btn out" data-x>Cancelar</button><button class="btn pri" data-save>${editing ? 'Guardar cambios' : type === 'pedido' ? 'Guardar pedido' : 'Crear ' + (type === 'cotizacion' ? 'cotización' : 'recibo')}</button></div>`, true);
 
     const prodOptions = (sel) => `<option value="">— Otro (escribir) —</option>` + DB.settings.cats.map(c => { const ps = products.filter(p => p.cat === c.id); return ps.length ? `<optgroup label="${esc(c.name)}">${ps.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
     const calc = () => {
@@ -304,13 +333,23 @@
       if (e.target.closest('[data-additem]')) { d.items.push({ pid: '', name: '', label: '', price: null, qty: 1 }); draw(); }
       const rm = e.target.closest('[data-rmi]'); if (rm) { d.items.splice(+rm.dataset.rmi, 1); if (!d.items.length) d.items.push({ pid: '', name: '', label: '', price: null, qty: 1 }); draw(); }
       if (e.target.closest('[data-save]')) {
-        const items = d.items.filter(i => i.name && i.price != null);
+        const items = d.items.filter(i => i.name);
         const name = $('#c-name', m).value.trim();
         if (!name) return alert('Escribe el nombre del cliente.');
-        if (!items.length) return alert('Agrega al menos un producto con su precio.');
+        if (!items.length || items.some(i => i.price == null)) return alert('Agrega al menos un producto y escribe el precio de cada uno.');
         const sub = sumItems(items), disc = Math.min(num($('#c-disc', m).value) || 0, sub);
         const customer = { name, phone: $('#c-phone', m).value.trim(), address: $('#c-addr', m).value.trim(), doc: $('#c-doc', m).value.trim(), delivery: type === 'pedido' ? $('#c-del', m).value : '' };
         const notes = $('#c-notes', m).value.trim();
+        if (editing) {
+          const cambios = { customer, items, notes, discount: disc, total: sub - disc };
+          if (type === 'pedido') {
+            if (paidOf(from) > cambios.total) return alert('El nuevo total es menor que lo ya pagado. Quita primero el pago que sobra.');
+            updOrder(from.id, o => Object.assign(o, cambios));
+          } else {
+            const ds = DB.docs; Object.assign(ds.find(x => x.id === from.id), cambios, type === 'recibo' ? { payment: $('#c-pay', m).value } : { validity: num($('#c-val', m).value) || 15 }); DB.docs = ds;
+          }
+          closeModal(); render(); return toast('Cambios guardados');
+        }
         if (type === 'pedido') {
           const o = { id: uid('o'), no: DB.nextNo('order'), date: new Date().toISOString(), customer, items, notes, status: 'nuevo', discount: disc, total: sub - disc, source: 'manual' };
           DB.orders = [o, ...DB.orders]; closeModal(); state.tab = 'pedidos'; render(); toast('Pedido ' + o.no + ' guardado');
@@ -322,6 +361,96 @@
     });
   }
 
+  /* ================= pagos ================= */
+  const paidOf = (o) => (o.payments || []).reduce((a, p) => a + p.amount, 0);
+  const unpriced = (o) => o.items.some(i => i.price == null);
+  const balanceOf = (o) => Math.max(0, o.total - paidOf(o));
+  const payState = (o) => unpriced(o) ? 'Sin precios' : o.total > 0 && paidOf(o) >= o.total ? 'Pagado (cancelado)' : paidOf(o) > 0 ? 'Con abono' : 'Por cobrar';
+  const payCell = (o) => `<span class="pill">${payState(o)}</span>${paidOf(o) && balanceOf(o) ? `<div class="small muted">Saldo ${money(balanceOf(o))}</div>` : ''}`;
+  const updOrder = (id, fn) => { const os = DB.orders; fn(os.find(o => o.id === id)); DB.orders = os; };
+
+  function payments(id) {
+    const o = DB.orders.find(x => x.id === id);
+    if (unpriced(o)) return alert('Este pedido tiene productos sin precio. Primero usa "Editar" y escribe los precios.');
+    const m = openModal(`<h2>Pagos del pedido ${esc(o.no)}<button class="btn out sm" data-x>Cerrar</button></h2>
+      <p><b>${esc(o.customer.name)}</b></p>
+      <p>Total ${money(o.total)} · Pagado ${money(paidOf(o))} · <b>Saldo ${money(balanceOf(o))}</b></p>
+      <div style="margin:12px 0">${(o.payments || []).map((p, i) => `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${fdate(p.date)} · ${esc(p.method)}</span><b>${money(p.amount)}</b><button class="btn danger sm" data-rmpay="${i}">✕</button></div>`).join('') || '<p class="muted">Todavía no hay pagos.</p>'}</div>
+      ${balanceOf(o) ? `<div class="row2"><div class="f"><label>Valor (abono o pago total)</label><input id="pg-val" inputmode="numeric" value="${balanceOf(o)}"></div><div class="f"><label>Forma de pago</label><select id="pg-met">${PAYS.map(p => `<option>${p}</option>`).join('')}</select></div></div>
+      <div class="mfoot"><button class="btn pri" data-addpay>Registrar pago</button></div>` : '<p><b>Pedido pagado por completo.</b></p>'}`);
+    m.onclick = (e) => {
+      if (e.target.closest('[data-x]')) { closeModal(); return render(); }
+      if (e.target.closest('[data-addpay]')) {
+        const v = num($('#pg-val', m).value);
+        if (!v || v > balanceOf(o)) return alert('Escribe un valor entre 1 y ' + money(balanceOf(o)) + '.');
+        updOrder(id, x => (x.payments = x.payments || []).push({ date: new Date().toISOString(), amount: v, method: $('#pg-met', m).value }));
+        render(); payments(id); toast('Pago registrado');
+      }
+      const r = e.target.closest('[data-rmpay]');
+      if (r && confirm('¿Quitar este pago?')) { updOrder(id, x => x.payments.splice(+r.dataset.rmpay, 1)); render(); payments(id); }
+    };
+  }
+
+  /* ================= CUENTAS Y RESÚMENES ================= */
+  /* Ventas = pedidos no anulados + recibos hechos sin pedido (se cuentan como pagados). */
+  function movements() {
+    const orders = DB.orders.filter(o => o.status !== 'cancelado').map(o => ({ no: o.no, date: o.date, customer: o.customer, total: o.total, payments: o.payments || [], sinPrecio: unpriced(o) }));
+    const sueltos = DB.docs.filter(d => d.type === 'recibo' && !d.orderRef).map(d => ({ no: d.no, date: d.date, customer: d.customer, total: d.total, payments: [{ date: d.date, amount: d.total, method: d.payment }] }));
+    return orders.concat(sueltos);
+  }
+  function periodOf(iso, per) {
+    const t = new Date(iso), p = (n) => String(n).padStart(2, '0');
+    if (per === 'semana') t.setDate(t.getDate() - (t.getDay() + 6) % 7);   // lunes
+    const key = per === 'anio' ? String(t.getFullYear()) : per === 'mes' ? t.getFullYear() + '-' + p(t.getMonth() + 1) : t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate());
+    const day = t.getDate() + ' de ' + MONTHS[t.getMonth()] + ' ' + t.getFullYear();
+    const label = per === 'anio' ? key : per === 'mes' ? MONTHS[t.getMonth()] + ' ' + t.getFullYear() : per === 'semana' ? 'Semana del ' + day : day;
+    return { key, label };
+  }
+  function summary(per) {
+    const rows = {};
+    const row = (iso) => { const k = periodOf(iso, per); return rows[k.key] || (rows[k.key] = { key: k.key, label: k.label, n: 0, sales: 0, cash: 0, due: 0 }); };
+    movements().forEach(v => {
+      const r = row(v.date); r.n++; r.sales += v.total; r.due += Math.max(0, v.total - v.payments.reduce((a, p) => a + p.amount, 0));
+      v.payments.forEach(p => { row(p.date).cash += p.amount; });
+    });
+    return Object.values(rows).sort((a, b) => b.key.localeCompare(a.key));
+  }
+  const clientKey = (c) => (c.phone || '').replace(/\D/g, '') || (c.name || '').trim().toLowerCase();
+  function clients() {
+    const map = {};
+    movements().forEach(v => {
+      const k = clientKey(v.customer), c = map[k] || (map[k] = { key: k, name: v.customer.name, phone: v.customer.phone || '', n: 0, sales: 0, paid: 0, list: [] });
+      const paid = v.payments.reduce((a, p) => a + p.amount, 0);
+      c.n++; c.sales += v.total; c.paid += paid; c.list.push(Object.assign({ paid }, v));
+    });
+    return Object.values(map).sort((a, b) => (b.sales - b.paid) - (a.sales - a.paid) || b.sales - a.sales);
+  }
+  function viewAccounts() {
+    const all = movements(), sales = all.reduce((a, v) => a + v.total, 0), paid = all.reduce((a, v) => a + v.payments.reduce((x, p) => x + p.amount, 0), 0);
+    const sin = all.filter(v => v.sinPrecio).length;
+    const table = state.view === 'resumen'
+      ? `<div class="toolbar">${[['dia', 'Diario'], ['semana', 'Semanal'], ['mes', 'Mensual'], ['anio', 'Anual']].map(x => `<button class="btn ${state.per === x[0] ? 'pri' : 'out'} sm" data-per="${x[0]}">${x[1]}</button>`).join('')}</div>
+        <div class="tw"><table><thead><tr><th>Periodo</th><th>Pedidos</th><th>Vendido</th><th>Dinero recibido</th><th>Por cobrar</th></tr></thead><tbody>${summary(state.per).map(r => `<tr><td><b>${r.label}</b></td><td>${r.n}</td><td>${money(r.sales)}</td><td>${money(r.cash)}</td><td>${money(r.due)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;padding:30px">Aún no hay ventas.</td></tr>'}</tbody></table></div>`
+      : `<div class="tw"><table><thead><tr><th>Cliente</th><th>Pedidos</th><th>Comprado</th><th>Pagado</th><th>Debe</th><th></th></tr></thead><tbody>${clients().map(c => `<tr><td><b>${esc(c.name)}</b><div class="small muted">${esc(c.phone)}</div></td><td>${c.n}</td><td>${money(c.sales)}</td><td>${money(c.paid)}</td><td><b>${money(Math.max(0, c.sales - c.paid))}</b></td><td><button class="btn out sm" data-cli="${esc(c.key)}">Ver cuenta</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Aún no hay clientes.</td></tr>'}</tbody></table></div>`;
+    return `<div class="head"><h1>Cuentas y resúmenes</h1></div>
+    <div class="stats"><div class="stat"><b>${money(sales)}</b><span>vendido en total</span></div><div class="stat"><b>${money(paid)}</b><span>dinero recibido</span></div><div class="stat"><b>${money(Math.max(0, sales - paid))}</b><span>por cobrar</span></div></div>
+    ${sin ? `<p class="muted" style="margin-bottom:12px">Ojo: hay ${sin} pedido(s) con productos sin precio; las cuentas no están completas hasta que los edites.</p>` : ''}
+    <div class="toolbar"><button class="btn ${state.view === 'resumen' ? 'pri' : 'out'}" data-view="resumen">Resumen por fechas</button><button class="btn ${state.view === 'clientes' ? 'pri' : 'out'}" data-view="clientes">Cuentas por cliente</button></div>
+    ${table}`;
+  }
+  function bindAccounts(main) {
+    main.onclick = (e) => {
+      const v = e.target.closest('[data-view]'); if (v) { state.view = v.dataset.view; return render(); }
+      const p = e.target.closest('[data-per]'); if (p) { state.per = p.dataset.per; return render(); }
+      const b = e.target.closest('[data-cli]'); if (!b) return;
+      const c = clients().find(x => x.key === b.dataset.cli);
+      const m = openModal(`<h2>Cuenta de ${esc(c.name)}<button class="btn out sm" data-x>Cerrar</button></h2>
+        <div class="tw"><table style="min-width:0"><thead><tr><th>N.º</th><th>Fecha</th><th>Total</th><th>Pagado</th><th>Saldo</th></tr></thead><tbody>${c.list.map(v => `<tr><td>${esc(v.no)}</td><td class="small">${fdate(v.date)}</td><td>${v.sinPrecio ? 'Sin precios' : money(v.total)}</td><td>${money(v.paid)}</td><td>${money(Math.max(0, v.total - v.paid))}</td></tr>`).join('')}</tbody></table></div>
+        <p style="text-align:right;margin-top:12px;font-size:1.2rem"><b>Debe ${money(Math.max(0, c.sales - c.paid))}</b></p>`, true);
+      m.onclick = (ev) => { if (ev.target.closest('[data-x]')) closeModal(); };
+    };
+  }
+
   /* ================= DOCUMENTOS ================= */
   function viewDocs() {
     const list = DB.docs.filter(x => !state.dtype || x.type === state.dtype);
@@ -330,7 +459,7 @@
     <div class="toolbar"><select id="fdt"><option value="">Todos</option><option value="cotizacion" ${state.dtype === 'cotizacion' ? 'selected' : ''}>Cotizaciones</option><option value="recibo" ${state.dtype === 'recibo' ? 'selected' : ''}>Recibos</option></select></div>
     <div class="tw"><table><thead><tr><th>N.º</th><th>Tipo</th><th>Fecha</th><th>Cliente</th><th>Total</th><th></th></tr></thead><tbody>
     ${list.map(x => `<tr><td><b>${esc(x.no)}</b></td><td><span class="pill">${x.type === 'recibo' ? 'Recibo' : 'Cotización'}</span></td><td class="small">${fdate(x.date)}</td><td>${esc(x.customer.name)}</td><td><b>${money(x.total)}</b></td>
-      <td><div class="acts"><button class="btn out sm" data-vd="${x.id}">Ver / imprimir</button><button class="btn danger sm" data-dd="${x.id}">✕</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Aún no hay documentos.</td></tr>'}
+      <td><div class="acts"><button class="btn out sm" data-vd="${x.id}">Ver / imprimir</button><button class="btn out sm" data-ed="${x.id}">Editar</button><button class="btn danger sm" data-dd="${x.id}">✕</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Aún no hay documentos.</td></tr>'}
     </tbody></table></div>`;
   }
   function bindDocs(main) {
@@ -339,6 +468,7 @@
       if (e.target.closest('[data-act=newc]')) return composer('cotizacion');
       if (e.target.closest('[data-act=newr]')) return composer('recibo');
       const v = e.target.closest('[data-vd]'); if (v) return showDoc(v.dataset.vd);
+      const ed = e.target.closest('[data-ed]'); if (ed) { const x = DB.docs.find(k => k.id === ed.dataset.ed); return composer(x.type, x, true); }
       const d = e.target.closest('[data-dd]'); if (d && confirm('¿Borrar este documento? Su número no se reutiliza.')) { DB.docs = DB.docs.filter(x => x.id !== d.dataset.dd); render(); }
     };
   }
@@ -351,6 +481,7 @@
       <table><thead><tr><th>Descripción</th><th>Presentación</th><th class="r">Cant.</th><th class="r">Valor unit.</th><th class="r">Subtotal</th></tr></thead><tbody>
       ${d.items.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(i.label)}</td><td class="r">${i.qty}</td><td class="r">${money(i.price)}</td><td class="r">${money(i.price * i.qty)}</td></tr>`).join('')}</tbody></table>
       <div class="tot"><div><span>Subtotal</span><span>${money(sub)}</span></div>${d.discount ? `<div><span>Descuento</span><span>−${money(d.discount)}</span></div>` : ''}<div class="g"><span>TOTAL</span><span>${money(d.total)}</span></div></div>
+      ${(() => { const o = isR && d.orderRef && DB.orders.find(x => x.no === d.orderRef); return o ? `<div class="nt"><b>Abonado:</b> ${money(paidOf(o))} · <b>Saldo pendiente:</b> ${money(Math.max(0, d.total - paidOf(o)))}</div>` : ''; })()}
       ${isR ? `<div class="nt"><b>Forma de pago:</b> ${esc(d.payment)}</div>` : `<div class="nt"><b>Validez:</b> ${d.validity} días a partir de la fecha. Precios sujetos a disponibilidad.</div>`}
       ${d.notes ? `<div class="nt"><b>Notas:</b> ${esc(d.notes)}</div>` : ''}
       <div class="nt">${esc(B.docFooter || '')}</div>
@@ -410,9 +541,9 @@
       if (e.target.closest('[data-reset]') && confirm('Se borrarán tus cambios de productos, temporadas, pedidos y documentos, y se volverá al catálogo original. Tu clave se conserva.\n\n¿Continuar?')) { DB.reset(); location.reload(); }
       if (e.target.closest('[data-pw]')) {
         const a = $('#pw0').value, b = $('#pw1').value;
-        if ((await sha256(a)) !== DB.auth.hash) return alert('La clave actual no es correcta.');
+        if ((await sha256(a)) !== auth().hash) return alert('La clave actual no es correcta.');
         if (b.length < 6) return alert('La nueva clave debe tener al menos 6 caracteres.');
-        DB.auth = { hash: await sha256(b) }; $('#pw0').value = $('#pw1').value = ''; toast('Clave cambiada');
+        DB.auth = { user: auth().user, hash: await sha256(b) }; $('#pw0').value = $('#pw1').value = ''; toast('Clave cambiada');
       }
     };
   }

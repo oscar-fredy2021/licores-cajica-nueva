@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261224y">
+<link rel="stylesheet" href="css/styles.css?v=20261227d">
 </head>
 <body>
 
@@ -51,17 +51,42 @@
         <div class="b" style="--r:11deg;--s:.88;--d:.35s"><img src="img/cut/club-dorada.png" alt=""></div>
         <div class="b" style="--r:-4deg;--s:.8;--d:.45s"><img src="img/cut/poker-botella.png" alt=""></div>
       </div>
-      <div class="glass">
-        <h2>Todo para tu local</h2>
-        <p id="heroSub"></p>
-        <div class="btns">
-          <a class="btn wa" id="heroWa" href="#" target="_blank" rel="noopener">Pedir por WhatsApp</a>
-        </div>
-      </div>
     </section>
   </div>
 
-  <div class="wrap"><div id="bar" class="bar"></div></div>
+  <div class="wrap" data-home>
+    <section class="panelcats">
+      <small>Nuestras categorías</small>
+      <h2>Explora nuestra variedad</h2>
+      <div class="catrow" id="catMenu"></div>
+    </section>
+
+    <section class="infobox">
+      <div class="infohead">
+        <svg class="van" viewBox="-30 0 250 130" role="img" aria-label="Carro de reparto de Licores Cajicá">
+          <ellipse cx="112" cy="120" rx="98" ry="5" fill="#000" opacity=".16"/>
+          <g class="viento" stroke="#8b929c" stroke-width="3" stroke-linecap="round"><path d="M-22 44h24"/><path d="M-28 64h32"/><path d="M-18 84h20"/></g>
+          <g class="cuerpo">
+            <path d="M14 100V36q0-14 14-16l92-2q14 0 24 10l26 30 26 8q10 4 10 16v18q0 6-8 6H20q-6 0-6-6Z" fill="#fff" stroke="#59606b" stroke-width="2"/>
+            <path d="M14 88h192v12q0 6-8 6H20q-6 0-6-6Z" fill="#2b2f36"/>
+            <path d="M128 28q8 1 14 8l20 24h-36V30Z" fill="#bfe3f5" stroke="#59606b" stroke-width="2"/>
+            <path d="M120 24v64" stroke="#59606b" stroke-width="1.5" fill="none"/>
+            <rect x="34" y="32" width="66" height="54" rx="10" fill="#000"/>
+            <image href="img/logo.png" x="40" y="33" width="54" height="52"/>
+            <rect x="126" y="68" width="12" height="4" rx="2" fill="#59606b"/>
+            <path d="M196 72l9 3q2 2 2 7h-11Z" fill="#ffd34d"/>
+            <rect x="14" y="62" width="6" height="18" rx="2" fill="#d61f2c"/>
+          </g>
+          <g class="rueda"><circle cx="52" cy="104" r="17" fill="#17191d"/><circle cx="52" cy="104" r="8" fill="#c9ced6"/><path d="M44 104h16M52 96v16" stroke="#59606b" stroke-width="2.5"/></g><g class="rueda"><circle cx="170" cy="104" r="17" fill="#17191d"/><circle cx="170" cy="104" r="8" fill="#c9ced6"/><path d="M162 104h16M170 96v16" stroke="#59606b" stroke-width="2.5"/></g>
+        </svg>
+        <h2>Todo para tu local</h2>
+      </div>
+      <p id="heroSub"></p>
+      <a class="btn wa" id="heroWa" href="#" target="_blank" rel="noopener">Pedir por WhatsApp</a>
+    </section>
+
+    <section class="promos" id="promos" aria-label="Promociones"></section>
+  </div>
   <div class="wrap" id="catalogo"></div>
 </main>
 
@@ -88,8 +113,9 @@
   <div class="foot" id="foot"></div>
 </aside>
 
-<script src="js/data.js?v=20261224y"></script>
-<script src="js/core.js?v=20261224y"></script>
-<script src="js/shop.js?v=20261224y"></script>
+<script src="js/data.js?v=20261227d"></script>
+<script src="js/tonos.js?v=20261227d"></script>
+<script src="js/core.js?v=20261227d"></script>
+<script src="js/shop.js?v=20261227d"></script>
 </body>
 </html>
